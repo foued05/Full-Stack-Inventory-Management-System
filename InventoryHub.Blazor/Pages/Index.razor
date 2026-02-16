@@ -1,0 +1,64 @@
+
+@page "/"
+@inject HttpClient Http
+
+<h3>InventoryHub</h3>
+
+<input @bind="newItem.Name" placeholder="Name" />
+<input @bind="newItem.Quantity" type="number" placeholder="Quantity" />
+<input @bind="newItem.Price" type="number" placeholder="Price" />
+<button @onclick="AddItem">Add Item</button>
+
+<ul>
+@foreach (var item in items)
+{
+    <li>
+        @item.Name - @item.Quantity - $@item.Price
+        <button @onclick="() => DeleteItem(item.Id)">Delete</button>
+    </li>
+}
+</ul>
+
+@code {
+    private List<Item> items = new();
+    private Item newItem = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadItems();
+    }
+
+    private async Task LoadItems()
+    {
+        var response = await Http.GetFromJsonAsync<ApiResponse>("api/items");
+        items = response?.data ?? new();
+    }
+
+    private async Task AddItem()
+    {
+        await Http.PostAsJsonAsync("api/items", newItem);
+        newItem = new();
+        await LoadItems();
+    }
+
+    private async Task DeleteItem(int id)
+    {
+        await Http.DeleteAsync($"api/items/{id}");
+        await LoadItems();
+    }
+
+    public class Item
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal Price { get; set; }
+    }
+
+    public class ApiResponse
+    {
+        public bool success { get; set; }
+        public int count { get; set; }
+        public List<Item> data { get; set; } = new();
+    }
+}
